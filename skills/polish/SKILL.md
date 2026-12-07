@@ -123,6 +123,12 @@ Otherwise, persist the edits according to fix_mode:
   Otherwise commit instead, and say why.
 - `uncommitted`: leave the edits in the working tree, and don't push.
 
+In a jj repo (a `.jj` folder at the repo top), make every commit of this skill
+with jj, because a git commit there moves HEAD out from under jj's working copy.
+For a commit, run `jj commit -m <message>`, then
+`jj bookmark move <bookmark> --to @-` for the bookmark being pushed, so the push
+carries the fixes. For `amend`, run `jj squash` instead.
+
 Then run `nahuya mark` as a command of its own. If a blocked push started this
 loop and fix_mode isn't `uncommitted`, run the push again as a separate command:
 just the push, not the whole original command. The gate checks a whole command

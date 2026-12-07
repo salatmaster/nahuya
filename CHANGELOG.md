@@ -6,7 +6,17 @@ All notable changes to nahuya are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Support for [jj](https://jj-vcs.github.io/jj/) repos colocated with git. The push gate now catches
+  `jj git push` and asks jj itself (`--dry-run`) which bookmarks go to which commits, so `-b`, `-c`,
+  `-r`, `--all` and the default all count exactly what would be pushed. `/nahuya:polish` commits its
+  fixes with `jj commit` and moves the pushed bookmark onto them.
+
 ### Fixed
+
+- Pushing an older commit, such as `main` going out along with your feature through
+  `jj git push --all` or `git push origin HEAD~3:x`, no longer makes reviewed code count again.
 
 - On a detached HEAD (a rebase in progress, a checked-out tag or commit, CI and worktree
   checkouts) nahuya no longer fails with "no commits yet": `status`, `/nahuya:polish`, `mark` and

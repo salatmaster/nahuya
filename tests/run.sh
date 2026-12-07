@@ -62,6 +62,10 @@ eq "abs git + -c" "$(det '/usr/bin/git -c core.x=y push --force-with-lease')" "|
 eq "force refspec" "$(det 'git push origin +HEAD:refs/for/main')" "|HEAD;"
 eq "redirect target" "$(det 'git status; git push origin feat >/dev/null')" "|feat;"
 eq "subshell" "$(det '(cd a && git push)')" "a|HEAD;"
+eq "jj git push" "$(det 'jj git fetch && jj git push -b feat' | tr '\037' ' ')" "|jj:git push -b feat;"
+eq "jj -R and global flags" "$(det 'jj -R ../x --config ui.color=never git push -c @' | tr '\037' ' ')" "../x|jj:--config ui.color=never git push -c @;"
+eq "jj dry run" "$(det 'jj git push --dry-run')" ""
+eq "jj other commands" "$(det 'jj log -r git; jj git fetch')" ""
 
 # ------------------------------------------------------------------ json
 js() { printf '%s' "$1" | nh_json_str "$2"; }
@@ -184,6 +188,44 @@ eq "detached: status works" "$(sh "$NAHUYA" status | sed -n 's/^branch=//p')" "(
 eq "detached: big push blocks" "$(hook 'git push origin HEAD:refs/heads/feat' "$WORK/dh")" 2
 sh "$NAHUYA" mark >/dev/null 2>&1 && ok || bad "detached: mark fails"
 eq "detached: push after mark passes" "$(hook 'git push origin HEAD:refs/heads/feat' "$WORK/dh")" 0
+
+# jj (colocated): git's HEAD stays detached, and jj's own --dry-run says which
+# bookmark goes to which commit. A stub stands in for jj.
+mkdir -p "$WORK/bin"
+cat > "$WORK/bin/jj" <<EOF
+#!/bin/sh
+printf '%s\n' "\$*" > "$WORK/jj.args"
+printf '%s' "\$JJ_OUT"
+EOF
+chmod +x "$WORK/bin/jj"; OLDPATH=$PATH; PATH=$WORK/bin:$PATH
+lines src/j.py 600; commit jj1
+export JJ_OUT="Changes to push to origin:
+  bookmark: feat [add to $(git rev-parse --short=12 HEAD)]
+Dry-run requested, not pushing.
+"
+eq "jj: a bookmark with new code blocks" "$(hook 'jj git push -b feat' "$WORK/dh")" 2
+grep -q 'This is a jj repo' "$WORK/out" && ok || bad "jj hint missing: $(cat "$WORK/out")"
+eq "jj: asks jj itself, with --dry-run" "$(cat "$WORK/jj.args")" "git push -b feat --dry-run --color=never"
+JJ_OUT="  bookmark: main [add to $(git rev-parse --short=12 main)]"
+eq "jj: only what jj pushes counts" "$(hook 'jj git push -b main' "$WORK/dh")" 0
+JJ_OUT="Move forward bookmark main from 000000000000 to $(git rev-parse --short=12 main)"
+eq "jj: older output format" "$(hook 'jj git push -b main' "$WORK/dh")" 0
+sh "$NAHUYA" mark >/dev/null
+JJ_OUT="  bookmark: main [move forward from 000000000000 to $(git rev-parse --short=12 main)]
+  bookmark: feat [move sideways from 000000000000 to $(git rev-parse --short=12 HEAD)]
+  bookmark: old [delete from 000000000000]"
+eq "jj: after mark, main pushed along doesn't move the anchor back" "$(hook 'jj git push --all' "$WORK/dh")" 0
+lines src/wc.py 600
+JJ_OUT="Nothing changed."
+eq "jj: nothing to push passes" "$(hook 'jj git push --deleted' "$WORK/dh")" 0
+eq "jj: an earlier jj command changes the push, so the working copy counts" "$(hook 'jj describe -m x && jj git push -c @' "$WORK/dh")" 2
+rm -f "$WORK/dh/.git/nahuya/blocks"
+JJ_OUT="Error: Won't push commit since it has no description"
+printf 'exit 1\n' >> "$WORK/bin/jj"
+eq "jj: jj fails, so the working copy counts" "$(hook 'jj git push -c @' "$WORK/dh")" 2
+rm -f src/wc.py
+eq "jj: --dry-run of its own is never gated" "$(hook 'jj git push --dry-run' "$WORK/dh")" 0
+PATH=$OLDPATH; unset JJ_OUT
 cd "$R" || exit 1
 
 # only our own code counts: no docs or data, nothing from main after a rebase,

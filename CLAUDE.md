@@ -47,10 +47,11 @@ These rules came out of the plugin's design. Follow them unless the maintainer s
 
 ## Engineering rules
 
-- **Use only POSIX `sh`, `awk` and `git`.** No Node, Python or jq at runtime. The code must run on macOS `/bin/sh` (bash 3.2), dash and Git Bash. Known traps:
+- **Use only POSIX `sh`, `awk` and `git`.** No Node, Python or jq at runtime. The one exception is jj, and only to resolve a `jj git push` the user's session is already running (`jj … --dry-run`), since only jj can read its revsets. The code must run on macOS `/bin/sh` (bash 3.2), dash and Git Bash. Known traps:
   - no `local`, `[[`, arrays or `\b` in regexes (POSIX ERE has no word boundary);
   - pass multiline data to awk with `ENVIRON`, never `-v` (BWK awk rejects newlines there);
   - `read` with a whitespace `IFS` collapses empty fields, so split with parameter expansion instead.
+  - bash 3.2 can't split on `IFS=$(printf '\001')` (an internal quoting byte), so join fields with `\037`.
 - **Every behavior change gets a test** in `tests/run.sh`. Before calling anything done, run:
   ```
   /bin/sh tests/run.sh && bash tests/run.sh && claude plugin validate .

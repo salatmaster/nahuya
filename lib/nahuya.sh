@@ -208,6 +208,11 @@ nh_anchor() {
     if [ -n "$_a" ] && git merge-base --is-ancestor "$_a" "$1" 2>/dev/null; then
       echo "$_a"; return 0
     fi
+    # Pushing an older commit (jj's --all takes main along): it was all reviewed,
+    # and the anchor stays where it is for the newer code.
+    if [ -n "$_a" ] && git merge-base --is-ancestor "$1" "$_a" 2>/dev/null; then
+      echo "$1"; return 0
+    fi
     # History was rewritten (rebase, amend, reset): carry the anchor over.
     if [ -n "$_a" ] && _a=$(nh_rewritten_anchor "$_a" "$1"); then
       printf '%s\n' "$_a" > "$_f"; echo "$_a"; return 0
@@ -695,6 +700,8 @@ nh_json_str() {
 # that expand to a push. Prints "dir<TAB>tip" per push (dir relative to the hook
 # cwd, or absolute; empty = cwd). Quote-aware; handles chains, subshells,
 # `bash -c`, env/sudo wrappers, `cd`, `git -C`, aliases and `gh pr create`.
+# `jj git push` prints tip "jj:" + its arguments joined by \037, without -R
+# (which goes into dir), for the gate to resolve with jj's own --dry-run.
 nh_detect_pushes() {
   NH_CMD=$1 NH_ALIASES=" $2 " awk '
     function addtok() { if (intok) { T[++N] = tok; tok = ""; intok = 0 } }
@@ -796,6 +803,23 @@ nh_detect_pushes() {
       if (i > e) return
       if (T[i] == "push" || index(ENVIRON["NH_ALIASES"], " " T[i] " ")) push_args(i + 1, e, dir)
     }
+    function jj_cmd(i, e, dir,   t, a, np, P) {
+      a = ""; np = 0
+      for (; i <= e; i++) {
+        t = T[i]
+        if ((t == "-R" || t == "--repository") && i + 1 <= e) { dir = join(dir, T[++i]); continue }
+        if (t ~ /^--repository=/) { sub(/^--repository=/, "", t); dir = join(dir, t); continue }
+        if (t ~ /^-R./) { dir = join(dir, substr(t, 3)); continue }
+        if (t == "--dry-run" || t == "-h" || t == "--help") return
+        a = a (a == "" ? "" : "\037") t
+        if (t ~ /^-/) {
+          if (np < 2 && (t == "--at-op" || t == "--at-operation" || t == "--color" || t == "--config" || t == "--config-file") && i + 1 <= e) a = a "\037" T[++i]
+          continue
+        }
+        P[++np] = t
+      }
+      if (P[1] == "git" && P[2] == "push") emit(dir, "jj:" a)
+    }
     function segment(b, e,   i, t, c0) {
       i = b
       while (i <= e) {
@@ -811,6 +835,7 @@ nh_detect_pushes() {
       if ((c0 == "cd" || c0 == "pushd") && i + 1 <= e && T[i + 1] !~ /^-/) { CUR = join(CUR, T[i + 1]); return }
       if ((c0 == "bash" || c0 == "sh" || c0 == "zsh" || c0 == "dash") && i + 2 <= e && T[i + 1] == "-c") { PENDING[++NP] = T[i + 2]; PDIR[NP] = CUR; return }
       if (c0 == "git") { git_cmd(i + 1, e, CUR); return }
+      if (c0 == "jj") { jj_cmd(i + 1, e, CUR); return }
       if (c0 == "gh" && i + 2 <= e && T[i + 1] == "pr" && T[i + 2] == "create") emit(CUR, "HEAD")
     }
     function run(s, dir,   b, i) {
