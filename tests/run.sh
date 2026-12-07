@@ -175,6 +175,17 @@ eq "own branch code counts" "$(hook 'git push -u origin feat' "$R")" 2
 eq "-C from elsewhere" "$(hook "git -C $R push -u origin feat" "$WORK")" 2
 eq "explicit other branch" "$(hook 'git push origin main' "$R")" 0
 
+# detached HEAD: no branch is not an error; the gate and the CLI work as usual
+git init -q --bare "$WORK/dh.git"; git clone -q "$WORK/dh.git" "$WORK/dh" 2>/dev/null
+cd "$WORK/dh" || exit 1
+echo seed > README; commit seed; git push -q origin main 2>/dev/null; git remote set-head origin main >/dev/null 2>&1
+git checkout -q --detach; lines src/d.py 600; commit detached
+eq "detached: status works" "$(sh "$NAHUYA" status | sed -n 's/^branch=//p')" "(detached)"
+eq "detached: big push blocks" "$(hook 'git push origin HEAD:refs/heads/feat' "$WORK/dh")" 2
+sh "$NAHUYA" mark >/dev/null 2>&1 && ok || bad "detached: mark fails"
+eq "detached: push after mark passes" "$(hook 'git push origin HEAD:refs/heads/feat' "$WORK/dh")" 0
+cd "$R" || exit 1
+
 # only our own code counts: no docs or data, nothing from main after a rebase,
 # reviewed commits stay reviewed when rebased, pulled commits by others don't count
 unrev() { sh "$NAHUYA" status | sed -n 's/^unreviewed_added_lines=\([0-9]*\).*/\1/p'; }

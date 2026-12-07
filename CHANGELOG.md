@@ -6,6 +6,12 @@ All notable changes to nahuya are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- On a detached HEAD (a rebase in progress, a checked-out tag or commit, CI and worktree
+  checkouts) nahuya no longer fails with "no commits yet": `status`, `/nahuya:polish`, `mark` and
+  `skip` work, and the push gate counts the push instead of silently letting it through.
+
 ## [0.8.0] - 2026-11-17
 
 ### Added

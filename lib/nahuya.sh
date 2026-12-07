@@ -169,6 +169,8 @@ nh_resolve_tip() {
     HEAD|@) NH_BRANCH=$(git symbolic-ref -q --short HEAD 2>/dev/null) ;;
     *) if git show-ref --verify -q "refs/heads/$_spec"; then NH_BRANCH=$_spec; else NH_BRANCH=; fi ;;
   esac
+  # symbolic-ref fails on a detached HEAD; that is no branch, not an error.
+  return 0
 }
 
 # The remote default branch, e.g. origin/main.
