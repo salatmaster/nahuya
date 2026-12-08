@@ -11,7 +11,11 @@ Current settings, each with where its value comes from:
 
 !`sh "${CLAUDE_PLUGIN_ROOT}/bin/nahuya" config`
 
-Walk the user through changing them with AskUserQuestion. The user typed this
+If the line above is a command rather than its output (Antigravity shows it as
+written), run `nahuya config` first.
+
+Walk the user through changing them with AskUserQuestion (`ask_question` in
+Antigravity). The user typed this
 command to change settings, so ask instead of explaining, and keep your own
 text to a line between questions.
 
@@ -29,9 +33,10 @@ text to a line between questions.
      - **Fixes:** a new commit, an amend, or left uncommitted.
      - **Cleanup effort:** rounds per review and passes per cleanup.
 
-   For all repos, the gate switch and the review depth live in
+   In Claude Code, for all repos, the gate switch and the review depth live in
    `/plugin configure`, which the global git config would silently override.
-   Leave those two out of the questions and say where they are.
+   Leave those two out of the questions and say where they are. Antigravity has
+   no such dialog, so there every setting goes to the global git config.
 2. **Values.** One question per setting in the chosen topics, at most four per
    call. Mark the current value `(current)` and the default `(default)`, and
    put the current value first. Each option's description says what that value

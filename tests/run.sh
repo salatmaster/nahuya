@@ -548,5 +548,35 @@ bash "$RS/release-notes.sh" "$(sed -n 's/^  "version": "\(.*\)",$/\1/p' "$ROOT/.
 eq "layer on" "$(echo '{}' | sh "$ROOT/hooks/session-start.sh" | head -c 8)" "(nahuya)"
 [ "$(wc -c < "$ROOT/layer.md")" -le 800 ] && ok || bad "layer.md over 800 chars"
 
+# Antigravity: the same hooks behind an adapter that always answers in JSON
+eq "json quote round trip" "$(printf '{"x":%s}' "$(printf 'a"b\\c\n\td' | nh_json_quote)" | nh_json_str x)" "$(printf 'a"b\\c\n\td')"
+eq "both manifests carry one version" "$(sed -n 's/^  "version": "\(.*\)",$/\1/p' "$ROOT/.antigravity-plugin/plugin.json")" \
+  "$(sed -n 's/^  "version": "\(.*\)",$/\1/p' "$ROOT/.claude-plugin/plugin.json" | head -1)"
+for f in $(sed -n 's#.*"sh \./\(hooks/[a-z-]*\.sh\).*#\1#p' "$ROOT/hooks.json"); do
+  [ -f "$ROOT/$f" ] && ok || bad "hooks.json runs a missing $f"
+done
+body() { awk 'n >= 2 { print } /^---$/ { n++ }' "$1"; }
+[ "$(body "$ROOT/agents/reviewer.md")" = "$(body "$ROOT/.claude-plugin/agents/reviewer.md")" ] && ok ||
+  bad "the two reviewer prompts differ: agents/reviewer.md (Antigravity) and .claude-plugin/agents/reviewer.md (Claude Code)"
+AG="$ROOT/hooks/antigravity.sh"
+agh() {
+  printf '{"hookEventName":"PreToolUse","toolCall":{"id":"1","name":"run_command","args":{"CommandLine":"%s"}},"cwd":"%s"}' "$1" "$2" |
+    (cd "$ROOT" && sh "$AG" gate)
+}
+git init -q --bare "$WORK/ag.git"; git clone -q "$WORK/ag.git" "$WORK/ag" 2>/dev/null
+cd "$WORK/ag" || exit 1
+echo seed > README; commit seed; git push -q origin main 2>/dev/null; git remote set-head origin main >/dev/null 2>&1
+lines src/a.py 600; commit big
+eq "antigravity: other commands are allowed" "$(agh 'ls -la' "$WORK/ag")" '{"decision":"allow"}'
+agh 'git push' "$WORK/ag" | grep -q '^{"decision":"deny","reason":"nahuya: push blocked' && ok || bad "antigravity: a big push is denied"
+agh 'git push' "$WORK/ag" | grep -q '(threshold 500)\.\\nCommit anything' && ok || bad "antigravity: the reason keeps the whole message"
+eq "antigravity: no cwd, no repo to check" "$(agh 'git push' '')" '{"decision":"allow"}'
+agh 'git push' "$WORK/ag" >/dev/null
+agh 'git push' "$WORK/ag" | grep -q '^{"decision":"allow","reason":"nahuya: letting this push through' && ok || bad "antigravity: the loop guard lets it through with a note"
+ag_layer=$(echo '{"hookEventName":"SessionStart"}' | sh "$AG" session | nh_json_str systemMessage)
+eq "antigravity: the layer comes as a system message" "$(printf '%s' "$ag_layer" | head -c 8)" "(nahuya)"
+printf '%s' "$ag_layer" | grep -q "run \`sh \"$ROOT/bin/nahuya\"\`" && ok || bad "antigravity: the layer names the CLI: $ag_layer"
+cd "$R" || exit 1
+
 printf '%d passed, %d failed\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]

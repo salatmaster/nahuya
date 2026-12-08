@@ -6,6 +6,15 @@ All notable changes to nahuya are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- nahuya now works in [Google Antigravity](https://antigravity.google):
+  `agy plugin install https://github.com/salatmaster/nahuya`. The push gate, `/nahuya:polish`,
+  `/nahuya:review`, `/nahuya:skip`, `/nahuya:config` and the `added:` layer work the same as in
+  Claude Code. Antigravity has no plugin settings dialog, so the gate is turned on with
+  `/nahuya:config` or git config. Its subagents have no search tools, so the reviewer there searches
+  with read-only shell commands.
+
 ## [0.8.1] - 2026-12-07
 
 ### Added

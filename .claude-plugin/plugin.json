@@ -8,6 +8,8 @@
   "homepage": "https://github.com/salatmaster/nahuya",
   "repository": "https://github.com/salatmaster/nahuya",
   "license": "MIT",
+  "hooks": "./.claude-plugin/hooks.json",
+  "agents": ["./.claude-plugin/agents/reviewer.md"],
   "keywords": [
     "review",
     "over-engineering",

@@ -696,6 +696,16 @@ nh_json_str() {
     }'
 }
 
+# stdin as one JSON string, quotes included.
+nh_json_quote() {
+  LC_ALL=C awk '
+    BEGIN { for (i = 1; i < 32; i++) esc[sprintf("%c", i)] = sprintf("\\u%04x", i)
+      esc["\n"] = "\\n"; esc["\t"] = "\\t"; esc["\r"] = "\\r"; esc["\""] = "\\\""; esc["\\"] = "\\\\" }
+    { s = s (NR > 1 ? "\n" : "") $0 }
+    END { out = "\""; n = length(s); for (i = 1; i <= n; i++) { c = substr(s, i, 1); out = out ((c in esc) ? esc[c] : c) }
+      print out "\"" }'
+}
+
 # Find pushes in a shell command. $1 = command, $2 = space-separated git aliases
 # that expand to a push. Prints "dir<TAB>tip" per push (dir relative to the hook
 # cwd, or absolute; empty = cwd). Quote-aware; handles chains, subshells,

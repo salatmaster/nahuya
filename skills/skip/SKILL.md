@@ -6,5 +6,8 @@ disable-model-invocation: true
 
 !`sh "${CLAUDE_PLUGIN_ROOT}/bin/nahuya" skip`
 
-Tell the user in one line what the output above says. If a push was blocked
+If the line above is a command rather than its output (Antigravity shows it as
+written), run `nahuya skip` and use its output.
+
+Tell the user in one line what the output says. If a push was blocked
 earlier in this session, run it again.

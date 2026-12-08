@@ -36,10 +36,12 @@ jobs:
       - name: Cut the changelog
         run: .github/scripts/cut-changelog.sh "${{ inputs.version }}" "$(date -u +%Y-%m-%d)"
 
-      # Claude Code updates a plugin only when this version changes, so it is committed
-      # together with the changelog: both record the same fact.
+      # Claude Code and Antigravity update a plugin only when this version changes, so
+      # it is committed together with the changelog: both record the same fact.
       - name: Record the version in plugin.json
-        run: .github/scripts/set-plugin-version.sh "${{ inputs.version }}"
+        run: |
+          .github/scripts/set-plugin-version.sh "${{ inputs.version }}"
+          .github/scripts/set-plugin-version.sh "${{ inputs.version }}" .antigravity-plugin/plugin.json
 
       - name: Check the version is free
         env:
@@ -67,7 +69,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add CHANGELOG.md .claude-plugin/plugin.json
+          git add CHANGELOG.md .claude-plugin/plugin.json .antigravity-plugin/plugin.json
           if git diff --cached --quiet; then
             echo "The changelog and plugin.json were already current for $VERSION."
           else

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "nahuya",
+  "version": "0.8.1",
+  "displayName": "nahuya",
+  "description": "Over-engineering review: a manual reviewer that proves what it calls unused, a pre-push review-and-fix loop, and a tiny layer that makes unrequested additions visible.",
+  "author": {
+    "name": "salatmaster"
+  },
+  "homepage": "https://github.com/salatmaster/nahuya",
+  "repository": "https://github.com/salatmaster/nahuya",
+  "license": "MIT",
+  "keywords": [
+    "review",
+    "over-engineering",
+    "yagni",
+    "simplicity",
+    "pre-push"
+  ]
+}

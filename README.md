@@ -27,7 +27,7 @@
   <a href="#faq">FAQ</a>
 </p>
 
-**nahuya** is a [Claude Code](https://code.claude.com) plugin that stops AI over-engineering. Turn on its push gate, and when Claude is about to push a large change (500+ new lines by default), nahuya runs an AI code review first. The review removes abstractions, layers, options and dependencies that nothing needs, and it proves code is unused before cutting it. nahuya adds no rules that limit how the model thinks or writes.
+**nahuya** is a [Claude Code](https://code.claude.com) plugin, also available for [Google Antigravity](https://antigravity.google), that stops AI over-engineering. Turn on its push gate, and when Claude is about to push a large change (500+ new lines by default), nahuya runs an AI code review first. The review removes abstractions, layers, options and dependencies that nothing needs, and it proves code is unused before cutting it. nahuya adds no rules that limit how the model thinks or writes.
 
 <p align="center">
   <img src="assets/demo-1-gate.svg" alt="A real Claude Code session: asked to add discount codes and push, Claude runs git commit and git push in one command; the nahuya gate blocks 113 unreviewed lines, Claude runs nahuya:polish, a fresh reviewer finds nothing to cut, and the push goes through." width="100%">
@@ -72,6 +72,17 @@ In Claude Code:
 ```
 
 Review and cleanup commands work right away. The push gate is off until you turn it on: open `/plugin configure nahuya@nahuya` and switch on **Block big unreviewed pushes**, or put `gate: on` in a project's [`.nahuya.md`](#project-notes-nahuyamd) to turn it on for everyone working on it. Everything else is in `/nahuya:config`. nahuya is plain POSIX `sh`, `awk` and `git`, with no Node, Python or jq. It is tested on Linux, macOS and Windows (Git Bash).
+
+In [Antigravity](https://antigravity.google):
+
+```
+agy plugin install https://github.com/salatmaster/nahuya
+```
+
+The same commands work there under the same names: `/nahuya:review`, `/nahuya:polish`, `/nahuya:skip`, `/nahuya:config`. Short aliases (`/nah-*`) are Claude Code only. Antigravity has no settings dialog for plugins, so turn the gate on there with `/nahuya:config`, `git config --global nahuya.gate on`, or `gate: on` in `.nahuya.md`. To update, run the install command again. Differences from Claude Code:
+
+- Antigravity's subagents have no search tools, so the reviewer searches the repo with shell commands. It is told to run only commands that read (`git grep`, `find`, `cat`…), but unlike in Claude Code, that is an instruction rather than a tool restriction.
+- It is tested with the `agy` CLI on macOS. The Antigravity IDE and Windows are not tested yet.
 
 ## See it work
 
@@ -392,7 +403,7 @@ Yes, as long as Git for Windows is installed, because Claude Code uses its Git B
 ## Development
 
 ```
-sh tests/run.sh                     # 219 tests; needs only sh, git and awk
+sh tests/run.sh                     # 231 tests; needs only sh, git and awk
 claude --plugin-dir . -p "..."      # run Claude Code with this checkout loaded
 claude plugin validate .
 ```
